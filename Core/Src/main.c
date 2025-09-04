@@ -21,7 +21,12 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "RTE_Components.h"
+#ifdef RTE_Compiler_EventRecorder
+#include "EventRecorder.h"
+#endif
+#include "cmsis_os2.h"
+extern void app_main(void* arg);
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -68,6 +73,32 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc);
 /* USER CODE BEGIN 0 */
 #define ADC_BUFFER_LEN  512
 uint32_t adcDualBuffer[ADC_BUFFER_LEN];
+uint32_t HAL_GetTick(void)
+{
+    static uint32_t ticks = 0U;
+    uint32_t i;
+    if(osKernelGetState() == osKernelRunning)
+    {
+        return ((uint32_t)osKernelGetTickCount());
+    }
+    /* If Kernel is not running wait approximately 1 ms then increment and return auxiliary tick counter value */
+    for(i = (SystemCoreClock >> 14U); i > 0U; i--)
+    {
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+        __NOP();
+    }
+    return ++ticks;
+}
 /* USER CODE END 0 */
 
 /**
@@ -111,6 +142,13 @@ int main(void)
     MX_DAC1_Init();
     /* USER CODE BEGIN 2 */
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
+#ifdef RTE_Compiler_EventRecorder
+    EventRecorderInitialize(EventRecordAll, 1);
+#endif
+    SystemCoreClockUpdate();
+    osKernelInitialize();                 // Initialize CMSIS-RTOS
+    osThreadNew(app_main, NULL, NULL);    // Create application main thread
+    osKernelStart();
     /* USER CODE END 2 */
 
     /* Infinite loop */
