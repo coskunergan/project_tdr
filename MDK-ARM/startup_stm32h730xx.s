@@ -1,5 +1,5 @@
 ;********************************************************************************
-;* File Name          : startup_stm32h730xx.s
+;* File Name          : startup_stm32h735xx.s
 ;* @author  MCD Application Team
 ;* Description        : STM32H7xx devices vector table for MDK-ARM toolchain. 
 ;*                      This module performs:
