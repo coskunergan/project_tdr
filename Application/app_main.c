@@ -1,0 +1,70 @@
+#include "cmsis_os2.h"
+#include "main.h"
+
+#define ADC_BUFFER_LEN  512
+uint32_t adcDualBuffer[ADC_BUFFER_LEN];
+extern ADC_HandleTypeDef hadc1;
+/***********************************************************************/
+/***********************************************************************/
+/***********************************************************************/
+void test_task(void *arg)
+{
+    (void)arg;
+
+    while(1)
+    {
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_SET);
+
+        osDelay(50);
+
+        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_RESET);
+
+        osDelay(50);
+    }
+}
+/***********************************************************************/
+void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef* hadc)
+{
+    // ?rnek:
+    // for (int i = 0; i < ADC_BUFFER_LEN / 2; i++) {
+    //     islenen_veri_tamponu[i] = adcDualBuffer[i];
+    // }
+}
+/***********************************************************************/
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
+{
+    // ?rnek:
+    // for (int i = ADC_BUFFER_LEN / 2; i < ADC_BUFFER_LEN; i++) {
+    //     islenen_veri_tamponu[i] = adcDualBuffer[i];
+    // }
+}
+/***********************************************************************/
+void app_main(void const* arg)
+{
+    (void)arg;
+
+    const osThreadAttr_t task_attr =
+    {
+        .name = "TEST_Task"
+    };
+
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    __HAL_RCC_GPIOC_CLK_ENABLE();
+    GPIO_InitStruct.Pin = GPIO_PIN_2;
+    GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+    HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+
+    HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
+
+    osThreadId_t led_task_id = osThreadNew(test_task, NULL, &task_attr);
+
+    while(1)
+    {
+    }
+}
+/***********************************************************************/
+/***********************************************************************/
+/***********************************************************************/
