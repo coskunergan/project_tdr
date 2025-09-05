@@ -4,28 +4,22 @@
 #define ADC_BUFFER_LEN  512
 uint32_t adcDualBuffer[ADC_BUFFER_LEN];
 extern ADC_HandleTypeDef hadc1;
+uint16_t counter;
 /***********************************************************************/
 /***********************************************************************/
 /***********************************************************************/
 void modbus_task(void *arg)
 {
     (void)arg;
+		Modbus_Init();
+	
+		eMB_AddReadOnlyReg(&counter, 0, 1);
 
     while(1)
     {
-        osDelay(1);
-			
-        Ms_Tick_Modbus();
-			
-        Modbus_Procces();	
-			
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_SET);
-
-        osDelay(50);
-
-        HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_RESET);
-
-        osDelay(50);
+        osDelay(1);			
+        Ms_Tick_Modbus();			
+        Modbus_Procces();			
     }
 }
 /***********************************************************************/
@@ -61,7 +55,7 @@ void app_main(void const* arg)
     GPIO_InitTypeDef GPIO_InitStruct = {0};
 
     __HAL_RCC_GPIOC_CLK_ENABLE();
-    GPIO_InitStruct.Pin = GPIO_PIN_2;
+    GPIO_InitStruct.Pin = GPIO_PIN_2 | GPIO_PIN_3; // LED green = GPIO_PIN_3 , LED red = GPIO_PIN_2
     GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -70,6 +64,19 @@ void app_main(void const* arg)
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
 
     osThreadNew(modbus_task, NULL, &modbus_task_attr);		
+		
+		while(1)
+		{
+				counter++;
+			
+        HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_3);
+
+        osDelay(50);
+
+        //HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_RESET);
+
+        //osDelay(50);			
+		}
 }
 /***********************************************************************/
 /***********************************************************************/
