@@ -1,9 +1,11 @@
 #include "cmsis_os2.h"
 #include "main.h"
+#include "string.h"
 
 #define ADC_BUFFER_LEN  512
 uint32_t adcDualBuffer[ADC_BUFFER_LEN];
 extern ADC_HandleTypeDef hadc1;
+extern UART_HandleTypeDef huart3;
 uint16_t counter;
 /***********************************************************************/
 /***********************************************************************/
@@ -11,15 +13,15 @@ uint16_t counter;
 void modbus_task(void *arg)
 {
     (void)arg;
-		Modbus_Init();
-	
-		eMB_AddReadOnlyReg(&counter, 0, 1);
+    Modbus_Init();
+
+    eMB_AddReadOnlyReg(&counter, 0, 1);
 
     while(1)
     {
-        osDelay(1);			
-        Ms_Tick_Modbus();			
-        Modbus_Procces();			
+        osDelay(1);
+        Ms_Tick_Modbus();
+        Modbus_Procces();
     }
 }
 /***********************************************************************/
@@ -46,10 +48,10 @@ void app_main(void const* arg)
     const osThreadAttr_t modbus_task_attr =
     {
         .name = "ModBus_Task",
-			  //.priority = osPriorityHigh,
-				//.priority = osPriorityNormal,
-				//.priority = osPriorityLow,
-				.priority = osPriorityIdle,
+        //.priority = osPriorityHigh,
+        //.priority = osPriorityNormal,
+        //.priority = osPriorityLow,
+        .priority = osPriorityIdle,
     };
 
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -63,20 +65,24 @@ void app_main(void const* arg)
 
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
 
-    osThreadNew(modbus_task, NULL, &modbus_task_attr);		
-		
-		while(1)
-		{
-				counter++;
-			
+    osThreadNew(modbus_task, NULL, &modbus_task_attr);
+
+    //char msg[] = "Merhaba Dunya\r\n";
+    //HAL_UART_Transmit(&huart3, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
+    //HAL_UART_Transmit_IT(&huart3, (uint8_t*)msg, strlen(msg));
+
+    while(1)
+    {
+        counter++;
+
         HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_3);
 
         osDelay(50);
 
         //HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_RESET);
 
-        //osDelay(50);			
-		}
+        //osDelay(50);
+    }
 }
 /***********************************************************************/
 /***********************************************************************/

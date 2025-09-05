@@ -238,7 +238,7 @@ void Modbus_Init(void)
 //        {
 //            if(gpio_input_data_bit_read(GPIOA, GPIO_PINS_13))
 //            {
-                adr = 1;
+    adr = 1;
 //            }
 //        }
 //    }
