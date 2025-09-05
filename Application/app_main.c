@@ -7,12 +7,18 @@ extern ADC_HandleTypeDef hadc1;
 /***********************************************************************/
 /***********************************************************************/
 /***********************************************************************/
-void test_task(void *arg)
+void modbus_task(void *arg)
 {
     (void)arg;
 
     while(1)
     {
+        osDelay(1);
+			
+        Ms_Tick_Modbus();
+			
+        Modbus_Procces();	
+			
         HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_SET);
 
         osDelay(50);
@@ -43,9 +49,13 @@ void app_main(void const* arg)
 {
     (void)arg;
 
-    const osThreadAttr_t task_attr =
+    const osThreadAttr_t modbus_task_attr =
     {
-        .name = "TEST_Task"
+        .name = "ModBus_Task",
+			  //.priority = osPriorityHigh,
+				//.priority = osPriorityNormal,
+				//.priority = osPriorityLow,
+				.priority = osPriorityIdle,
     };
 
     GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -59,11 +69,7 @@ void app_main(void const* arg)
 
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
 
-    osThreadId_t led_task_id = osThreadNew(test_task, NULL, &task_attr);
-
-    while(1)
-    {
-    }
+    osThreadNew(modbus_task, NULL, &modbus_task_attr);		
 }
 /***********************************************************************/
 /***********************************************************************/
