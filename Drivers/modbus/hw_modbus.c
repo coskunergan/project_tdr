@@ -27,6 +27,10 @@ void Modbus_Hw_SendByte(uint8_t byte)
     {
         usart_tx_buffer[usart_tx_index++] = byte;
         HAL_UART_Transmit_IT(&huart3, &usart_tx_buffer[usart_tx_counter++], 1);
+        if(usart_tx_counter == PRINT_UART_TX_BUFFER_SIZE)
+        {
+            usart_tx_counter = 0;
+        }
     }
     else
     {
@@ -44,11 +48,7 @@ void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart)
     {
         if(usart_tx_index != usart_tx_counter)
         {
-            HAL_UART_Transmit_IT(huart, &usart_tx_buffer[usart_tx_counter++], 1);
-            if(usart_tx_counter >= PRINT_UART_TX_BUFFER_SIZE)
-            {
-                usart_tx_counter = 0;
-            }
+            HAL_UART_Transmit_IT(huart, &usart_tx_buffer[usart_tx_counter], 1);
         }
         else
         {

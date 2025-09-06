@@ -67,21 +67,13 @@ void app_main(void const* arg)
 
     osThreadNew(modbus_task, NULL, &modbus_task_attr);
 
-    //char msg[] = "Merhaba Dunya\r\n";
-    //HAL_UART_Transmit(&huart3, (uint8_t*)msg, strlen(msg), HAL_MAX_DELAY);
-    //HAL_UART_Transmit_IT(&huart3, (uint8_t*)msg, strlen(msg));
-
     while(1)
     {
         counter++;
 
         HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_3);
 
-        osDelay(50);
-
-        //HAL_GPIO_WritePin(GPIOC, GPIO_PIN_3, GPIO_PIN_RESET);
-
-        //osDelay(50);
+        osDelay(100);
     }
 }
 /***********************************************************************/
