@@ -3,8 +3,10 @@
 #include "string.h"
 
 #define ADC_BUFFER_LEN  512
-uint32_t adcDualBuffer[ADC_BUFFER_LEN];
+uint32_t adcDualBuffer[ADC_BUFFER_LEN] = {1, 2, 3, 4, 5, 6, 7, 8, 9};
 extern ADC_HandleTypeDef hadc1;
+extern ADC_HandleTypeDef hadc2;
+extern DMA_HandleTypeDef hdma_adc1;
 extern UART_HandleTypeDef huart3;
 uint16_t counter;
 /***********************************************************************/
@@ -16,6 +18,12 @@ void modbus_task(void *arg)
     Modbus_Init();
 
     eMB_AddReadOnlyReg(&counter, 0, 1);
+
+    eMB_AddReadOnlyReg(&adcDualBuffer[0], 1, 2);
+    eMB_AddReadOnlyReg(&adcDualBuffer[1], 3, 2);
+    eMB_AddReadOnlyReg(&adcDualBuffer[2], 5, 2);
+    eMB_AddReadOnlyReg(&adcDualBuffer[3], 7, 2);
+    eMB_AddReadOnlyReg(&adcDualBuffer[4], 9, 2);
 
     while(1)
     {
@@ -63,6 +71,7 @@ void app_main(void const* arg)
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
     HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
+    //HAL_ADC_Start(&hadc2);
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN);
 
     osThreadNew(modbus_task, NULL, &modbus_task_attr);
