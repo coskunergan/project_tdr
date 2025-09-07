@@ -36,12 +36,12 @@ void modbus_task(void *arg)
     }
 }
 /***********************************************************************/
-void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 128us
+void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 102us
 {
     if(sample_ready == false)
     {
         HAL_GPIO_WritePin(GPIOC, GPIO_PIN_2, GPIO_PIN_RESET);
-        // burasi ADC_BUFFER_LEN=512 için 2.5uS sürüyor
+        // burasi ADC_BUFFER_LEN=512 için 3.5uS sürüyor
         for(int i = 0; i < ADC_BUFFER_LEN / 2; i++)
         {
             proccesBuffer[i] = adcDualBuffer[i];
@@ -51,9 +51,9 @@ void HAL_ADC_ConvHalfCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 128u
     sample_ready = true;
 }
 /***********************************************************************/
-void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 128us
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 102us
 {
-    // burasi ADC_BUFFER_LEN=512 için 2.5uS sürüyor
+    // burasi ADC_BUFFER_LEN=512 için 3.5uS sürüyor
     if(sample_ready == false)
     {
         for(int j = 0, i = ADC_BUFFER_LEN / 2; i < ADC_BUFFER_LEN; i++)
