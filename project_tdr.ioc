@@ -1,6 +1,6 @@
 #MicroXplorer Configuration settings - do not modify
 ADC1.Channel-2\#ChannelRegularConversion=ADC_CHANNEL_10
-ADC1.ClockPrescaler=ADC_CLOCK_ASYNC_DIV4
+ADC1.ClockPrescaler=ADC_CLOCK_ASYNC_DIV1
 ADC1.ContinuousConvMode=ENABLE
 ADC1.ConversionDataManagement=ADC_CONVERSIONDATA_DMA_CIRCULAR
 ADC1.DMAAccessModeView=ENABLE
@@ -14,9 +14,8 @@ ADC1.Resolution=ADC_RESOLUTION_16B
 ADC1.SamplingTime-2\#ChannelRegularConversion=ADC_SAMPLETIME_1CYCLE_5
 ADC1.master=1
 ADC2.Channel-6\#ChannelRegularConversion=ADC_CHANNEL_10
-ADC2.ClockPrescaler=ADC_CLOCK_ASYNC_DIV4
 ADC2.DMAAccessModeView=ENABLE
-ADC2.IPParameters=Rank-6\#ChannelRegularConversion,Channel-6\#ChannelRegularConversion,SamplingTime-6\#ChannelRegularConversion,OffsetNumber-6\#ChannelRegularConversion,OffsetSignedSaturation-6\#ChannelRegularConversion,NbrOfConversionFlag,Mode,DMAAccessModeView,ClockPrescaler
+ADC2.IPParameters=Rank-6\#ChannelRegularConversion,Channel-6\#ChannelRegularConversion,SamplingTime-6\#ChannelRegularConversion,OffsetNumber-6\#ChannelRegularConversion,OffsetSignedSaturation-6\#ChannelRegularConversion,NbrOfConversionFlag,Mode,DMAAccessModeView
 ADC2.Mode=ADC_DUALMODE_INTERL
 ADC2.NbrOfConversionFlag=1
 ADC2.OffsetNumber-6\#ChannelRegularConversion=ADC_OFFSET_NONE
