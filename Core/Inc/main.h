@@ -57,6 +57,10 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define FDCAN2_RX_Pin GPIO_PIN_5
+#define FDCAN2_RX_GPIO_Port GPIOB
+#define FDCAN2_TX_Pin GPIO_PIN_6
+#define FDCAN2_TX_GPIO_Port GPIOB
 #define FDCAN1_RX_Pin GPIO_PIN_14
 #define FDCAN1_RX_GPIO_Port GPIOH
 #define FDCAN1_TX_Pin GPIO_PIN_13

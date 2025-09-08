@@ -1,6 +1,7 @@
 #include "cmsis_os2.h"
 #include "main.h"
 #include "string.h"
+#include "stdio.h"
 
 #define ADC_BUFFER_LEN  512
 uint32_t adcDualBuffer[ADC_BUFFER_LEN];
@@ -14,10 +15,19 @@ uint16_t counter;
 bool sample_ready = false;
 
 extern FDCAN_HandleTypeDef hfdcan1;
-FDCAN_TxHeaderTypeDef   TxHeader;
-FDCAN_RxHeaderTypeDef   RxHeader;
-uint8_t               TxData[12];
-uint8_t               RxData[12];
+extern FDCAN_HandleTypeDef hfdcan2;
+// FDCAN1 Defines
+FDCAN_TxHeaderTypeDef   TxHeader1;
+FDCAN_RxHeaderTypeDef   RxHeader1;
+uint8_t               TxData1[12];
+uint8_t               RxData1[12];
+
+
+// FDCAN2 Defines
+FDCAN_TxHeaderTypeDef   TxHeader2;
+FDCAN_RxHeaderTypeDef   RxHeader2;
+uint8_t               TxData2[12];
+uint8_t               RxData2[12];
 int indx = 0;
 
 /***********************************************************************/
@@ -33,9 +43,9 @@ void modbus_task(void *arg)
     eMB_AddReadOnlyReg(&proccesBuffer[0], 1, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[1], 3, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[2], 5, 2);
-    eMB_AddReadOnlyReg(&RxData[0], 7, 1);
-    eMB_AddReadOnlyReg(&RxData[2], 8, 1);
-    eMB_AddReadOnlyReg(&RxData[4], 9, 1);
+    eMB_AddReadOnlyReg(&RxData1[0], 7, 1);
+    eMB_AddReadOnlyReg(&RxData1[2], 8, 1);
+    eMB_AddReadOnlyReg(&RxData1[4], 9, 1);
 
     while(1)
     {
@@ -73,19 +83,48 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 102us
     sample_ready = true;
 }
 /***********************************************************************/
+// FDCAN1 Callback
 void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
 {
     if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET)
     {
         /* Retreive Rx messages from RX FIFO0 */
-        if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, RxData) != HAL_OK)
+        if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader1, RxData1) != HAL_OK)
         {
             /* Reception Error */
             Error_Handler();
         }
+
         if(HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
         {
             /* Notification Error */
+            Error_Handler();
+        }
+    }
+}
+/***********************************************************************/
+// FDCAN2 Callback
+void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
+{
+    if((RxFifo1ITs & FDCAN_IT_RX_FIFO1_NEW_MESSAGE) != RESET)
+    {
+        /* Retreive Rx messages from RX FIFO0 */
+        if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1, &RxHeader2, RxData2) != HAL_OK)
+        {
+            /* Reception Error */
+            Error_Handler();
+        }
+
+        if(HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, 0) != HAL_OK)
+        {
+            /* Notification Error */
+            Error_Handler();
+        }
+
+        sprintf((char *)TxData2, "FDCAN2TX %d", indx++);
+
+        if(HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan2, &TxHeader2, TxData2) != HAL_OK)
+        {
             Error_Handler();
         }
     }
@@ -99,46 +138,87 @@ void canbus_task(void *arg)
     sFilterConfig.FilterIndex = 0;
     sFilterConfig.FilterType = FDCAN_FILTER_MASK;
     sFilterConfig.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-    sFilterConfig.FilterID1 = 0x11;
-    sFilterConfig.FilterID2 = 0x11;
+    sFilterConfig.FilterID1 = 0x22;
+    sFilterConfig.FilterID2 = 0x22;
     sFilterConfig.RxBufferIndex = 0;
     if(HAL_FDCAN_ConfigFilter(&hfdcan1, &sFilterConfig) != HAL_OK)
     {
+        /* Filter configuration Error */
         Error_Handler();
     }
 
+    sFilterConfig.IdType = FDCAN_STANDARD_ID;
+    sFilterConfig.FilterIndex = 0;
+    sFilterConfig.FilterType = FDCAN_FILTER_MASK;
+    sFilterConfig.FilterConfig = FDCAN_FILTER_TO_RXFIFO1;
+    sFilterConfig.FilterID1 = 0x11;
+    sFilterConfig.FilterID2 = 0x11;
+    sFilterConfig.RxBufferIndex = 0;
+    if(HAL_FDCAN_ConfigFilter(&hfdcan2, &sFilterConfig) != HAL_OK)
+    {
+        /* Filter configuration Error */
+        Error_Handler();
+    }
+
+// STart FDCAN1
     if(HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
     {
         Error_Handler();
     }
-    if(HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+
+// STart FDCAN2
+    if(HAL_FDCAN_Start(&hfdcan2) != HAL_OK)
     {
         Error_Handler();
     }
 
-    TxHeader.Identifier = 0x11;
-    TxHeader.IdType = FDCAN_STANDARD_ID;
-    TxHeader.TxFrameType = FDCAN_DATA_FRAME;
-    TxHeader.DataLength = FDCAN_DLC_BYTES_12;
-    TxHeader.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
-    TxHeader.BitRateSwitch = FDCAN_BRS_OFF;
-    TxHeader.FDFormat = FDCAN_FD_CAN;
-    TxHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
-    TxHeader.MessageMarker = 0;
+// Activate the notification for new data in FIFO0 for FDCAN1
+    if(HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+    {
+        /* Notification Error */
+        Error_Handler();
+    }
+
+
+// Activate the notification for new data in FIFO1 for FDCAN2
+    if(HAL_FDCAN_ActivateNotification(&hfdcan2, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, 0) != HAL_OK)
+    {
+        /* Notification Error */
+        Error_Handler();
+    }
+
+// Configure TX Header for FDCAN1
+    TxHeader1.Identifier = 0x11;
+    TxHeader1.IdType = FDCAN_STANDARD_ID;
+    TxHeader1.TxFrameType = FDCAN_DATA_FRAME;
+    TxHeader1.DataLength = FDCAN_DLC_BYTES_12;
+    TxHeader1.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+    TxHeader1.BitRateSwitch = FDCAN_BRS_OFF;
+    TxHeader1.FDFormat = FDCAN_FD_CAN;
+    TxHeader1.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+    TxHeader1.MessageMarker = 0;
+
+
+// Configure TX Header for FDCAN2
+    TxHeader2.Identifier = 0x22;
+    TxHeader2.IdType = FDCAN_STANDARD_ID;
+    TxHeader2.TxFrameType = FDCAN_DATA_FRAME;
+    TxHeader2.DataLength = FDCAN_DLC_BYTES_12;
+    TxHeader2.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+    TxHeader2.BitRateSwitch = FDCAN_BRS_OFF;
+    TxHeader2.FDFormat = FDCAN_FD_CAN;
+    TxHeader2.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+    TxHeader2.MessageMarker = 0;
 
     while(1)
     {
-        for(int i = 0; i < 12; i++)
-        {
-            TxData[i] = indx++;
-        }
+        sprintf((char *)TxData1, "FDCAN1TX %d", indx++);
 
-        if(HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1, &TxHeader, TxData) != HAL_OK)
+        if(HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1, &TxHeader1, TxData1) != HAL_OK)
         {
             Error_Handler();
         }
-
-        osDelay(1000);
+        HAL_Delay(100);
     }
 }
 /***********************************************************************/
