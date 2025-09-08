@@ -22,7 +22,6 @@ FDCAN_RxHeaderTypeDef   RxHeader1;
 uint8_t               TxData1[12];
 uint8_t               RxData1[12];
 
-
 // FDCAN2 Defines
 FDCAN_TxHeaderTypeDef   TxHeader2;
 FDCAN_RxHeaderTypeDef   RxHeader2;
@@ -43,9 +42,9 @@ void modbus_task(void *arg)
     eMB_AddReadOnlyReg(&proccesBuffer[0], 1, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[1], 3, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[2], 5, 2);
-    eMB_AddReadOnlyReg(&RxData1[0], 7, 1);
-    eMB_AddReadOnlyReg(&RxData1[2], 8, 1);
-    eMB_AddReadOnlyReg(&RxData1[4], 9, 1);
+    eMB_AddReadOnlyReg(&proccesBuffer[3], 7, 2);
+    eMB_AddReadOnlyReg(&proccesBuffer[4], 9, 2);
+    eMB_AddReadOnlyReg(&proccesBuffer[5], 11, 2);
 
     while(1)
     {
@@ -91,13 +90,11 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
         /* Retreive Rx messages from RX FIFO0 */
         if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader1, RxData1) != HAL_OK)
         {
-            /* Reception Error */
             Error_Handler();
         }
 
         if(HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
         {
-            /* Notification Error */
             Error_Handler();
         }
     }
@@ -111,13 +108,11 @@ void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
         /* Retreive Rx messages from RX FIFO0 */
         if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO1, &RxHeader2, RxData2) != HAL_OK)
         {
-            /* Reception Error */
             Error_Handler();
         }
 
         if(HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, 0) != HAL_OK)
         {
-            /* Notification Error */
             Error_Handler();
         }
 
@@ -132,7 +127,7 @@ void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
 /***********************************************************************/
 void canbus_task(void *arg)
 {
-    FDCAN_FilterTypeDef sFilterConfig;
+    FDCAN_FilterTypeDef sFilterConfig = {0};
 
     sFilterConfig.IdType = FDCAN_STANDARD_ID;
     sFilterConfig.FilterIndex = 0;
@@ -156,38 +151,29 @@ void canbus_task(void *arg)
     sFilterConfig.RxBufferIndex = 0;
     if(HAL_FDCAN_ConfigFilter(&hfdcan2, &sFilterConfig) != HAL_OK)
     {
-        /* Filter configuration Error */
         Error_Handler();
     }
 
-// STart FDCAN1
     if(HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
     {
         Error_Handler();
     }
 
-// STart FDCAN2
     if(HAL_FDCAN_Start(&hfdcan2) != HAL_OK)
     {
         Error_Handler();
     }
 
-// Activate the notification for new data in FIFO0 for FDCAN1
     if(HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
     {
-        /* Notification Error */
         Error_Handler();
     }
 
-
-// Activate the notification for new data in FIFO1 for FDCAN2
     if(HAL_FDCAN_ActivateNotification(&hfdcan2, FDCAN_IT_RX_FIFO1_NEW_MESSAGE, 0) != HAL_OK)
     {
-        /* Notification Error */
         Error_Handler();
     }
 
-// Configure TX Header for FDCAN1
     TxHeader1.Identifier = 0x11;
     TxHeader1.IdType = FDCAN_STANDARD_ID;
     TxHeader1.TxFrameType = FDCAN_DATA_FRAME;
@@ -198,8 +184,6 @@ void canbus_task(void *arg)
     TxHeader1.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
     TxHeader1.MessageMarker = 0;
 
-
-// Configure TX Header for FDCAN2
     TxHeader2.Identifier = 0x22;
     TxHeader2.IdType = FDCAN_STANDARD_ID;
     TxHeader2.TxFrameType = FDCAN_DATA_FRAME;
@@ -218,7 +202,7 @@ void canbus_task(void *arg)
         {
             Error_Handler();
         }
-        HAL_Delay(100);
+        osDelay(100);
     }
 }
 /***********************************************************************/
@@ -267,6 +251,7 @@ void app_main(void const* arg)
         HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_3);
 
         osDelay(1000);
+
         sample_ready = false;
     }
 }
