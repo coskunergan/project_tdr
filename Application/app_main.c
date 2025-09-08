@@ -9,8 +9,17 @@ extern ADC_HandleTypeDef hadc1;
 extern ADC_HandleTypeDef hadc2;
 extern DMA_HandleTypeDef hdma_adc1;
 extern UART_HandleTypeDef huart3;
+
 uint16_t counter;
 bool sample_ready = false;
+
+extern FDCAN_HandleTypeDef hfdcan1;
+FDCAN_TxHeaderTypeDef   TxHeader;
+FDCAN_RxHeaderTypeDef   RxHeader;
+uint8_t               TxData[12];
+uint8_t               RxData[12];
+int indx = 0;
+
 /***********************************************************************/
 /***********************************************************************/
 /***********************************************************************/
@@ -24,9 +33,9 @@ void modbus_task(void *arg)
     eMB_AddReadOnlyReg(&proccesBuffer[0], 1, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[1], 3, 2);
     eMB_AddReadOnlyReg(&proccesBuffer[2], 5, 2);
-    eMB_AddReadOnlyReg(&proccesBuffer[3], 7, 2);
-    eMB_AddReadOnlyReg(&proccesBuffer[4], 9, 2);
-    eMB_AddReadOnlyReg(&proccesBuffer[5], 11, 2);
+    eMB_AddReadOnlyReg(&RxData[0], 7, 1);
+    eMB_AddReadOnlyReg(&RxData[2], 8, 1);
+    eMB_AddReadOnlyReg(&RxData[4], 9, 1);
 
     while(1)
     {
@@ -64,6 +73,75 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc) // çevrim süresi 102us
     sample_ready = true;
 }
 /***********************************************************************/
+void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
+{
+    if((RxFifo0ITs & FDCAN_IT_RX_FIFO0_NEW_MESSAGE) != RESET)
+    {
+        /* Retreive Rx messages from RX FIFO0 */
+        if(HAL_FDCAN_GetRxMessage(hfdcan, FDCAN_RX_FIFO0, &RxHeader, RxData) != HAL_OK)
+        {
+            /* Reception Error */
+            Error_Handler();
+        }
+        if(HAL_FDCAN_ActivateNotification(hfdcan, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+        {
+            /* Notification Error */
+            Error_Handler();
+        }
+    }
+}
+/***********************************************************************/
+void canbus_task(void *arg)
+{
+    FDCAN_FilterTypeDef sFilterConfig;
+
+    sFilterConfig.IdType = FDCAN_STANDARD_ID;
+    sFilterConfig.FilterIndex = 0;
+    sFilterConfig.FilterType = FDCAN_FILTER_MASK;
+    sFilterConfig.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
+    sFilterConfig.FilterID1 = 0x11;
+    sFilterConfig.FilterID2 = 0x11;
+    sFilterConfig.RxBufferIndex = 0;
+    if(HAL_FDCAN_ConfigFilter(&hfdcan1, &sFilterConfig) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    if(HAL_FDCAN_Start(&hfdcan1) != HAL_OK)
+    {
+        Error_Handler();
+    }
+    if(HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    TxHeader.Identifier = 0x11;
+    TxHeader.IdType = FDCAN_STANDARD_ID;
+    TxHeader.TxFrameType = FDCAN_DATA_FRAME;
+    TxHeader.DataLength = FDCAN_DLC_BYTES_12;
+    TxHeader.ErrorStateIndicator = FDCAN_ESI_ACTIVE;
+    TxHeader.BitRateSwitch = FDCAN_BRS_OFF;
+    TxHeader.FDFormat = FDCAN_FD_CAN;
+    TxHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
+    TxHeader.MessageMarker = 0;
+
+    while(1)
+    {
+        for(int i = 0; i < 12; i++)
+        {
+            TxData[i] = indx++;
+        }
+
+        if(HAL_FDCAN_AddMessageToTxFifoQ(&hfdcan1, &TxHeader, TxData) != HAL_OK)
+        {
+            Error_Handler();
+        }
+
+        osDelay(1000);
+    }
+}
+/***********************************************************************/
 void app_main(void const* arg)
 {
     (void)arg;
@@ -77,6 +155,12 @@ void app_main(void const* arg)
         .priority = osPriorityIdle,
     };
 
+    const osThreadAttr_t canbus_task_attr =
+    {
+        .name = "CanBus_Task",
+        .priority = osPriorityLow,
+    };
+
     GPIO_InitTypeDef GPIO_InitStruct = {0};
 
     __HAL_RCC_GPIOC_CLK_ENABLE();
@@ -86,7 +170,6 @@ void app_main(void const* arg)
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
     HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
-
     HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
     HAL_ADCEx_Calibration_Start(&hadc2, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
 
@@ -94,6 +177,8 @@ void app_main(void const* arg)
     HAL_ADCEx_MultiModeStart_DMA(&hadc1, (uint32_t*)adcDualBuffer, ADC_BUFFER_LEN * 2);
 
     osThreadNew(modbus_task, NULL, &modbus_task_attr);
+
+    osThreadNew(canbus_task, NULL, &canbus_task_attr);
 
     while(1)
     {
